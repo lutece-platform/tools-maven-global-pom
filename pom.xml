@@ -74,6 +74,8 @@
         <findsecbugs-plugin.version>1.14.0</findsecbugs-plugin.version>
         <liberty-maven-plugin.version>3.12.3</liberty-maven-plugin.version>
         <jakarta.jakartaee-api.version>10.0.0</jakarta.jakartaee-api.version>
+        <!-- test classpath only, see the dependency below jakarta.jakartaee-api (LUT-36275) -->
+        <jakarta.enterprise.concurrent-api.test.version>3.1.1</jakarta.enterprise.concurrent-api.test.version>
         <microprofile.version>7.1</microprofile.version>
         <commons.lang.version>3.20.0</commons.lang.version>
         <commons.collection4.version>4.6.0</commons.collection4.version>
@@ -388,6 +390,18 @@
     </dependencyManagement>
 
     <dependencies>
+        <!-- Unit tests only (LUT-36275): the CronTrigger of jakartaee-api 10.0.0 (Concurrency 3.0.1) reads hours[-1] when the
+             current hour is before the first hour of a cron (for example "0 0 3 * * ?" between 00:00 and 02:59), so a test
+             that schedules a daemon with a cron fails or passes depending on the time of day. Concurrency API 3.1.1 carries
+             the guard. Open Liberty ships a fixed copy at runtime (API 3.0.4), so production is not affected; this dependency
+             only fixes the test classpath. It must stay BEFORE jakartaee-api so that its CronTrigger is loaded first; a
+             project that declares jakartaee-api itself puts it ahead and loses the fix (see LUT-36269 in lutece-core). -->
+        <dependency>
+            <groupId>jakarta.enterprise.concurrent</groupId>
+            <artifactId>jakarta.enterprise.concurrent-api</artifactId>
+            <version>${jakarta.enterprise.concurrent-api.test.version}</version>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>jakarta.platform</groupId>
             <artifactId>jakarta.jakartaee-api</artifactId>
